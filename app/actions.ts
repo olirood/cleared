@@ -15,6 +15,18 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   redirect('/');
 }
 
+// Prueba de Liquid Glass: igual que signIn pero sin redirigir, para que el botón muestre
+// el resultado y la página gire hacia el inicio (la navegación la hace el navegador).
+export async function signInNoRedirect(form: FormData): Promise<FormState> {
+  const email = String(form.get('email') || '').trim();
+  const password = String(form.get('password') || '');
+  if (!email || !password) return { error: 'Escribe tu correo y tu contraseña.' };
+  const sb = await supabaseServer();
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) return { error: error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'Correo o contraseña incorrectos.' };
+  return {};
+}
+
 export async function signOut() {
   const sb = await supabaseServer();
   await sb.auth.signOut();

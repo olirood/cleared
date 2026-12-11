@@ -1,5 +1,6 @@
 import { signingView } from './actions';
 import SignView from './SignView';
+import GlassPage from '../../components/glass/GlassPage';
 
 export const metadata = { title: 'Split sheet · Cleared', robots: { index: false, follow: false } };
 
@@ -7,6 +8,7 @@ export default async function FirmarPage({ params }: { params: Promise<{ token: 
   const { token } = await params;
   const view = await signingView(token);
   return (
+    <GlassPage>
     <main className="wrap signer" style={{ paddingBlock: '24px 80px' }}>
       <div className="signbar"><span className="mark">C</span><b>Cleared</b><span className="muted small">· Split sheet</span></div>
       {view ? <SignView token={token} view={view} /> : (
@@ -17,5 +19,6 @@ export default async function FirmarPage({ params }: { params: Promise<{ token: 
         </section>
       )}
     </main>
+    </GlassPage>
   );
 }

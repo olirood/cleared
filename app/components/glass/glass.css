@@ -1,0 +1,97 @@
+/*
+  Prueba de Liquid Glass (rama prueba/liquid-glass).
+  Tailwind entra SIN su reset (preflight) y solo con las clases que usan el kit y las
+  pantallas de prueba, para no tocar el CSS de Cleared (globals.css) en ninguna otra página.
+*/
+@layer theme;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' source(none);
+@source '../liquid-glass';
+@source './';
+@source '../../firmar';
+@source '../../login';
+
+/* `dark:` sigue al tema de Cleared: el elegido en Cuenta (data-theme) o, sin elegir, el del sistema */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
+
+/* Reset mínimo, solo dentro de los componentes de vidrio (especificidad 0: cualquier clase gana) */
+:where([data-glass-host], [data-glass-host] *, [data-slot^='toast'], [data-slot^='toast'] *, [data-slot^='segmented'], [data-slot^='segmented'] *, [role='slider'], [role='slider'] *) {
+  border: 0 solid;
+  margin: 0;
+}
+:where([data-glass-host], [data-slot^='toast'], [data-slot^='segmented']) :where(button, a, input) {
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  appearance: none;
+}
+:where(button[data-glass-host], a[data-glass-host]) {
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+}
+
+/* Fondo: degradado con grano. Los colores se cambian aquí. */
+.lg-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  --lg-base: #e6e6ea;
+  --lg-a: #ffffff;
+  --lg-b: #cfc9f2;
+  --lg-c: #f6d3c4;
+  --lg-d: #c4dcf3;
+  --lg-e: #b9b9c0;
+}
+:root[data-theme='dark'] .lg-page {
+  --lg-base: #101013;
+  --lg-a: #2a2a31;
+  --lg-b: #2d2852;
+  --lg-c: #45261f;
+  --lg-d: #16333f;
+  --lg-e: #050506;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lg-page {
+    --lg-base: #101013;
+    --lg-a: #2a2a31;
+    --lg-b: #2d2852;
+    --lg-c: #45261f;
+    --lg-d: #16333f;
+    --lg-e: #050506;
+  }
+}
+.lg-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--lg-base);
+  background-image:
+    radial-gradient(60% 45% at 8% 4%, var(--lg-a) 0%, transparent 70%),
+    radial-gradient(55% 40% at 92% 12%, var(--lg-b) 0%, transparent 72%),
+    radial-gradient(60% 38% at 78% 52%, var(--lg-c) 0%, transparent 70%),
+    radial-gradient(65% 40% at 10% 72%, var(--lg-d) 0%, transparent 70%),
+    radial-gradient(70% 35% at 70% 100%, var(--lg-e) 0%, transparent 70%);
+}
+.lg-grain {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  background-size: 160px 160px;
+}
+.lg-page > main { z-index: 1; }
+.lg-page .ambient { display: none; }

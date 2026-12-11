@@ -8,6 +8,11 @@ import { AVISOS, avisoPdf, type Lang } from '@/lib/aviso';
 import { downloadBlob, fileSafe, letterPdf, rowFrom, fmtStamp, type LetterModel } from '@/lib/letter';
 import { fmtPct, ROLES, ROLE_EN } from '@/lib/splits';
 import { requestChange, requestCode, sign, type SigningView } from './actions';
+// Prueba de Liquid Glass: controles de vidrio sobre el fondo de degradado
+import { GlassButton, GlassCard, GlassSlideToConfirm, GlassTabs } from '../../components/liquid-glass';
+import { GlassToaster, toast } from '../../components/liquid-glass/glass-toast';
+
+const INK = 'bg-[var(--accent)] text-[var(--accent-ink)]';
 
 // Textos de la pantalla de firma; quien firma elige el idioma (la carta va en el idioma del split)
 const T = {
@@ -24,6 +29,7 @@ const T = {
     signing: 'Firmando…', changeTitle: 'Pedir un cambio', what: 'Qué hay que cambiar', whatPh: 'Ej. Mi IPI está mal, o mi porcentaje es otro', back: 'Volver a firmar', submit: 'Enviar',
     sentNote: (ws: string) => <><b>Listo.</b> {ws} ya puede ver tu comentario. Cuando lo corrijan te mandarán un enlace nuevo para firmar.</>,
     dl: 'Descargar PDF', print: 'Imprimir', gotIt: 'Lo leí', letterIn: 'La carta está en inglés.', letterInEs: 'La carta está en español.',
+    slide: 'Desliza para firmar', slideDone: 'Firmado', slideFail: 'No se firmó, intenta de nuevo', doneToast: 'Tu firma quedó registrada',
   },
   en: {
     asks: (ws: string) => `${ws} is asking you to sign`, share: 'Your share', sigs: 'signatures',
@@ -38,6 +44,7 @@ const T = {
     signing: 'Signing…', changeTitle: 'Request a change', what: 'What needs to change', whatPh: 'E.g. my IPI is wrong, or my percentage is different', back: 'Back to signing', submit: 'Send',
     sentNote: (ws: string) => <><b>Done.</b> {ws} can now see your comment. Once it’s fixed you’ll get a new link to sign.</>,
     dl: 'Download PDF', print: 'Print', gotIt: 'I’ve read it', letterIn: 'The letter is in English.', letterInEs: 'The letter is in Spanish.',
+    slide: 'Slide to sign', slideDone: 'Signed', slideFail: 'Not signed, try again', doneToast: 'Your signature was recorded',
   },
 };
 
@@ -89,13 +96,11 @@ export default function SignView({ token, view }: { token: string; view: Signing
 
   return (
     <div className="stack" lang={lang}>
-      <section className="card glass">
+      <GlassCard tint={0.55} className="p-5" role="region" aria-label={view.work.title}>
         <div className="sign-top">
           <p className="eyebrow">{t.asks(view.workspace.name)}</p>
-          <div className="seg lang-pick" role="group" aria-label="Idioma / Language">
-            <button type="button" className="seg-b" aria-pressed={lang === 'es'} onClick={() => choose('es')}>ES</button>
-            <button type="button" className="seg-b" aria-pressed={lang === 'en'} onClick={() => choose('en')}>EN</button>
-          </div>
+          <GlassTabs aria-label="Idioma / Language" size="sm" value={lang} onValueChange={(v) => choose(v as Lang)}
+            options={[{ value: 'es', label: 'ES' }, { value: 'en', label: 'EN' }]} />
         </div>
         <h1 style={{ fontSize: '1.5rem' }}>“{view.work.title}”</h1>
         <p className="muted">{view.work.artist}</p>
@@ -104,11 +109,11 @@ export default function SignView({ token, view }: { token: string; view: Signing
           <span className="pill">{view.participants.filter((p) => p.signed).length}/{view.participants.length} {t.sigs}</span>
         </div>
         {letterLang !== lang && <p className="muted small" style={{ margin: '10px 0 0' }}>{letterLang === 'en' ? t.letterIn : t.letterInEs}</p>}
-      </section>
+      </GlassCard>
 
       {view.my_status === 'signed' ? (
         <div className="banner info"><span>{t.signed(fmtStamp(view.signed_at, lang))} {a.status === 'signed' ? t.allSigned : t.willGet}</span>
-          <button className="btn" onClick={pdf} disabled={pending}>{t.download}</button></div>
+          <GlassButton material="tinted" className={INK} onClick={pdf} disabled={pending}>{t.download}</GlassButton></div>
       ) : closed ? (
         <div className="banner crit"><span>{view.my_status === 'expired' ? t.expired : t.voided}</span></div>
       ) : null}
@@ -127,20 +132,20 @@ export default function SignView({ token, view }: { token: string; view: Signing
                 <span>{t.agree}</span>
               </label>
               <div className="row spread">
-                <button type="button" className="btn" onClick={() => { setErr(''); setMode('change'); }}>{t.change}</button>
-                <button type="button" className="btn primary" disabled={!agree} onClick={() => setAccepted(true)}>{t.cont}</button>
+                <GlassButton tint={0.4} onClick={() => { setErr(''); setMode('change'); }}>{t.change}</GlassButton>
+                <GlassButton material="tinted" className={INK} disabled={!agree} onClick={() => setAccepted(true)}>{t.cont}</GlassButton>
               </div>
             </div>
           ) : (
-          <form className="stack" onSubmit={(e) => { e.preventDefault(); setErr(''); start(async () => { const r = await sign(token, code, name, consent, sigMode === 'draw' ? drawing : null, lang); if (r.error) setErr(r.error); else router.refresh(); }); }}>
+          <form className="stack" onSubmit={(e) => e.preventDefault()}>
             <div className="code-step">
               <div>
                 <b>{t.s1}</b>
                 <p className="muted small">{t.s1hint(view.email_hint ?? t.yourEmail)}</p>
               </div>
-              <button type="button" className="btn" disabled={pending}
-                onClick={() => { setErr(''); setInfo(''); start(async () => { const r = await requestCode(token, lang); if (r.error) setErr(r.error); else { setCodeSent(true); setInfo(t.sentOk); } }); }}>
-                {codeSent ? t.resend : t.send}</button>
+              <GlassButton material="tinted" className={INK} disabled={pending}
+                onClick={() => { setErr(''); setInfo(''); start(async () => { const r = await requestCode(token, lang); if (r.error) setErr(r.error); else { setCodeSent(true); toast.success(t.sentOk); } }); }}>
+                {codeSent ? t.resend : t.send}</GlassButton>
             </div>
             {info && <p className="form-msg ok" role="status">{info}</p>}
             <label className="f">{t.s2}
@@ -153,10 +158,8 @@ export default function SignView({ token, view }: { token: string; view: Signing
             </label>
             <div className="f">
               <span className="flabel">{t.s4}</span>
-              <div className="seg" role="group" aria-label={t.s4} style={{ width: 'fit-content' }}>
-                <button type="button" className="seg-b" aria-pressed={sigMode === 'name'} onClick={() => setSigMode('name')}>{t.withName}</button>
-                <button type="button" className="seg-b" aria-pressed={sigMode === 'draw'} onClick={() => setSigMode('draw')}>{t.draw}</button>
-              </div>
+              <GlassTabs aria-label={t.s4} value={sigMode} onValueChange={(v) => setSigMode(v as 'name' | 'draw')}
+                options={[{ value: 'name', label: t.withName }, { value: 'draw', label: t.draw }]} />
               {sigMode === 'name'
                 ? <div className="sigpreview"><span className="esig">{name.trim() || me.legal_name}</span></div>
                 : <SignaturePad onChange={setDrawing} hint={t.padHint} clearLabel={t.padClear} label={t.padLabel} />}
@@ -166,9 +169,27 @@ export default function SignView({ token, view }: { token: string; view: Signing
               <span>{t.final(sigMode === 'draw')}</span>
             </label>
             {err && <p className="form-msg crit" role="alert">{err}</p>}
-            <div className="row spread">
-              <button type="button" className="btn" onClick={() => { setErr(''); setMode('change'); }}>{t.change}</button>
-              <button className="btn primary" disabled={pending || !consent || !name.trim() || code.length !== 6 || (sigMode === 'draw' && !drawing)}>{pending ? t.signing : t.sign}</button>
+            {/* Firmar es deliberado: se desliza, un toque accidental no firma */}
+            <GlassSlideToConfirm
+              key={lang}
+              className="w-full"
+              fillClassName={INK}
+              disabled={pending || !consent || !name.trim() || code.length !== 6 || (sigMode === 'draw' && !drawing)}
+              pendingLabel={t.signing}
+              successLabel={t.slideDone}
+              errorLabel={t.slideFail}
+              onConfirm={async () => {
+                setErr('');
+                const r = await sign(token, code, name, consent, sigMode === 'draw' ? drawing : null, lang);
+                if (r.error) { setErr(r.error); throw new Error(r.error); }
+                toast.success(t.doneToast);
+                router.refresh();
+              }}
+            >
+              {t.slide}
+            </GlassSlideToConfirm>
+            <div className="row">
+              <GlassButton tint={0.4} onClick={() => { setErr(''); setMode('change'); }}>{t.change}</GlassButton>
             </div>
           </form>
           )}
@@ -183,8 +204,8 @@ export default function SignView({ token, view }: { token: string; view: Signing
             </label>
             {err && <p className="form-msg crit" role="alert">{err}</p>}
             <div className="row spread">
-              <button type="button" className="btn" onClick={() => setMode('sign')}>{t.back}</button>
-              <button className="btn primary" disabled={pending}>{t.submit}</button>
+              <GlassButton tint={0.4} onClick={() => setMode('sign')}>{t.back}</GlassButton>
+              <GlassButton type="submit" material="tinted" className={INK} disabled={pending}>{t.submit}</GlassButton>
             </div>
           </form>
         </section>
@@ -204,6 +225,7 @@ export default function SignView({ token, view }: { token: string; view: Signing
         </Panel>
       )}
       {mode === 'sent' && <div className="banner info"><span>{t.sentNote(view.workspace.name)}</span></div>}
+      <GlassToaster side="bottom" align="center" title={lang === 'es' ? 'Avisos' : 'Notices'} labels={lang === 'es' ? { less: 'Ver menos', clear: 'Borrar' } : { less: 'Show less', clear: 'Clear' }} />
     </div>
   );
 }
