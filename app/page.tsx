@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { requireSession, signedUrls } from '@/lib/session';
 import { SUMMARY_SELECT, summarize, type AgreementSummary } from '@/lib/splitStatus';
 import { buildReps, repLabel, type RepRow } from '@/lib/reps';
@@ -6,9 +5,10 @@ import { labelCopyStates, splitStates } from '@/lib/composition';
 import { ASSET_COLS, RECORDING_COLS, checklist, fmtDate, missingOf, type Asset, type Recording, type WorkspaceLegal } from '@/lib/tracks';
 import { daysUntil, greeting, longDate, nowInMexico } from '@/lib/greeting';
 import TopBar from './components/TopBar';
-import NotesCard, { type Note } from './components/NotesCard';
-import Icon, { type IconName } from './components/Icon';
-import { SearchButton } from './components/SearchPalette';
+import { type Note } from './components/NotesCard';
+import { type IconName } from './components/Icon';
+import HomeView, { type HomeRelease, type HomeStat } from './components/HomeView';
+import GlassPage from './components/glass/GlassPage';
 
 type Signer = { id: string; snapshot: { legal_name?: string; credit_name?: string } | null; signatures: { status: string; expires_at: string } | { status: string; expires_at: string }[] | null };
 type Reminder = { key: string; text: string; href: string; urgency: number; tone: 'crit' | 'warn' | 'info' };
@@ -163,137 +163,30 @@ export default async function Home() {
   const sigTotals = inSigning.reduce((t, x) => ({ s: t.s + x.s.signed, n: t.n + x.s.total }), { s: 0, n: 0 });
   const ready = recordings.length - incomplete.length;
 
-  const Stat = ({ n, label, href, tone, icon, bar, foot }: { n: number; label: string; href: string; tone?: string; icon: IconName; bar?: number; foot?: string }) => (
-    <Link href={href} className={`card glass stat${tone ? ` ${tone}` : ''}${n ? '' : ' zero'}`}>
-      <span className="stat-ic"><Icon name={icon} size={17} /></span>
-      <span className="stat-n">{n}</span>
-      <span className="stat-l">{label}</span>
-      {bar !== undefined && <span className="stat-bar" aria-hidden="true"><i style={{ width: `${Math.round(bar * 100)}%` }} /></span>}
-      {foot && <span className="stat-foot">{foot}</span>}
-    </Link>
-  );
-  const Head = ({ icon, title, n, href, more }: { icon: IconName; title: string; n?: number; href?: string; more?: string }) => (
-    <header><h2 className="h-ic"><span><Icon name={icon} size={16} /></span>{title}</h2>
-      <span className="row" style={{ gap: 8 }}>{n ? <span className="pill">{n}</span> : null}{href && <Link href={href} className="see-all">{more ?? 'Ver todo'}<Icon name="arrow" size={13} /></Link>}</span></header>
-  );
+  // ---------- lo que dibuja la pantalla (HomeView) ----------
+  const stats: HomeStat[] = [
+    { n: attention, label: 'Por atender', href: '/splits', tone: 'crit', icon: 'alert', foot: attention ? [changed.length && `${changed.length} con cambio`, toApprove.length && `${toApprove.length} por aprobar`].filter(Boolean).join(' · ') : 'Nada urgente' },
+    { n: inSigning.length, label: 'En firma', href: '/splits', tone: 'warn', icon: 'pen', bar: sigTotals.n ? sigTotals.s / sigTotals.n : undefined, foot: sigTotals.n ? `${sigTotals.s} de ${sigTotals.n} firmas` : 'Sin splits en firma' },
+    { n: drafts.length, label: 'Borradores', href: '/splits', icon: 'layers', foot: drafts.length ? 'Sin enviar a firma' : 'Sin borradores' },
+    { n: incomplete.length, label: incomplete.length === 1 ? 'Track por completar' : 'Tracks por completar', href: '/tracks', icon: 'music', bar: recordings.length ? ready / recordings.length : undefined, foot: recordings.length ? `${ready} de ${recordings.length} listos` : 'Sin tracks' },
+  ];
+  const nextView: HomeRelease | undefined = next ? {
+    href: `/tracks/${next.id}`, title: next.title, dateText: fmtDate(next.release_date), days: daysUntil(next.release_date!, today),
+    sub: `${next.main_artist}${next.release_title && next.release_title.toLowerCase() !== next.title.toLowerCase() ? ` · ${next.release_title}` : ''}`,
+    thumb: nextCover?.thumb_key ? thumbs[nextCover.thumb_key] : undefined,
+    items: checklist(next, assets, wsList.find((w) => w.id === next.workspace_id), next.work_id ? (splits as Record<string, never>)[next.work_id] : undefined, (lc as Record<string, { ok: boolean; why: string }>)[next.id]).filter((i) => !i.optional).map((i) => ({ key: i.key, label: i.label, ok: i.ok })),
+    after: upcoming.length > 1 ? upcoming.slice(1, 3).map((r) => `${r.title} · ${fmtDate(r.release_date)}`).join('   ·   ') : undefined,
+  } : undefined;
 
   return (
-    <>
+    <GlassPage>
       <TopBar name={name} />
-      <main className="wrap stack home">
-        <section className="home-hero">
-          <div className="hh-main">
-            <p className="eyebrow">{longDate()}</p>
-            <h1>{greeting(name)}</h1>
-            {summaryLine && <p className="muted">{summaryLine}</p>}
-          </div>
-          {memberships.length > 0 && (
-            <div className="hh-side">
-              <SearchButton wide />
-              <div className="quick">
-                <Link href="/tracks?nuevo=1" className="quick-b"><span><Icon name="music" size={16} /></span>Nuevo track</Link>
-                <Link href="/splits?nuevo=1" className="quick-b"><span><Icon name="doc" size={16} /></span>Split de sesión</Link>
-                <Link href="/directorio?nuevo=1" className="quick-b"><span><Icon name="userPlus" size={16} /></span>Nuevo perfil</Link>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {memberships.length === 0 ? (
-          <section className="card glass empty">
-            <h2>Tu cuenta aún no tiene espacios</h2>
-            <p>Pide a quien te invitó que te agregue a un espacio. Mientras tanto no verás ningún dato.</p>
-          </section>
-        ) : (
-          <>
-            <section className="stats" aria-label="Resumen">
-              <Stat n={attention} label="Por atender" href="/splits" tone="crit" icon="alert" foot={attention ? [changed.length && `${changed.length} con cambio`, toApprove.length && `${toApprove.length} por aprobar`].filter(Boolean).join(' · ') : 'Nada urgente'} />
-              <Stat n={inSigning.length} label="En firma" href="/splits" tone="warn" icon="pen" bar={sigTotals.n ? sigTotals.s / sigTotals.n : undefined} foot={sigTotals.n ? `${sigTotals.s} de ${sigTotals.n} firmas` : 'Sin splits en firma'} />
-              <Stat n={drafts.length} label="Borradores" href="/splits" icon="layers" foot={drafts.length ? 'Sin enviar a firma' : 'Sin borradores'} />
-              <Stat n={incomplete.length} label={incomplete.length === 1 ? 'Track por completar' : 'Tracks por completar'} href="/tracks" icon="music" bar={recordings.length ? ready / recordings.length : undefined} foot={recordings.length ? `${ready} de ${recordings.length} listos` : 'Sin tracks'} />
-            </section>
-
-            {next && (() => {
-              const d = daysUntil(next.release_date!, today);
-              const items = checklist(next, assets, wsList.find((w) => w.id === next.workspace_id), next.work_id ? (splits as Record<string, never>)[next.work_id] : undefined, (lc as Record<string, { ok: boolean; why: string }>)[next.id]).filter((i) => !i.optional);
-              const thumb = nextCover?.thumb_key ? thumbs[nextCover.thumb_key] : undefined;
-              const left = items.filter((i) => !i.ok).length;
-              return (
-                <Link href={`/tracks/${next.id}`} className={`release-banner${thumb ? '' : ' no-cover'}`}>
-                  {thumb && <img className="rb-bg" src={thumb} alt="" aria-hidden="true" />}
-                  <div className="rb-in">
-                    {thumb ? <img className="rb-cover" src={thumb} alt="" /> : <span className="rb-cover blank" aria-hidden="true"><Icon name="disc" size={34} /></span>}
-                    <div className="rb-main">
-                      <span className="rb-eyebrow">Próximo lanzamiento · {fmtDate(next.release_date)}</span>
-                      <b className="rb-title">{next.title}</b>
-                      <span className="rb-sub">{next.main_artist}{next.release_title && next.release_title.toLowerCase() !== next.title.toLowerCase() ? ` · ${next.release_title}` : ''}</span>
-                      <span className="rb-chips">
-                        {items.map((i) => <span key={i.key} className={`rb-chip${i.ok ? ' ok' : ''}`}>{i.ok ? <Icon name="check" size={12} /> : <span className="rb-dot" />}{i.label}</span>)}
-                      </span>
-                    </div>
-                    <div className="rb-count">
-                      <span className="rb-n">{d === 0 ? '¡Hoy!' : d}</span>
-                      {d > 0 && <span className="rb-u">{d === 1 ? 'día' : 'días'}</span>}
-                      <span className="rb-state">{left ? `Faltan ${left}` : 'Listo'}</span>
-                    </div>
-                  </div>
-                  {upcoming.length > 1 && <div className="rb-after">Después: {upcoming.slice(1, 3).map((r) => `${r.title} · ${fmtDate(r.release_date)}`).join('   ·   ')}</div>}
-                </Link>
-              );
-            })()}
-
-            <div className="dash-grid">
-              <div className="stack">
-                <section className="card glass">
-                  <Head icon="doc" title="Splits en curso" n={todo.length} href="/splits" />
-                  {todo.length ? (
-                    <ul className="dash-list">
-                      {todo.slice(0, 7).map((t) => (
-                        <li key={t.key}><Link href={t.href}><span className={`dl-dot ${t.tone}`} /><span className="dl-main"><b>{t.title}</b><span className="muted small">{t.sub}</span></span><span className={`pill ${t.tone}`}>{t.pill}</span></Link></li>
-                      ))}
-                    </ul>
-                  ) : <p className="muted small">Nada esperando por ti. Lo que mandes a firma aparece aquí.</p>}
-                </section>
-                <section className="card glass">
-                  <Head icon="activity" title="Actividad reciente" />
-                  {acts.length ? (
-                    <ol className="timeline">
-                      {acts.slice(0, 8).map((a) => (
-                        <li key={a.key} className={a.tone}>
-                          <span className="tl-ic"><Icon name={a.icon} size={14} /></span>
-                          <Link href={a.href} className="tl-txt"><span><b>{a.who}</b>{a.what ? ` ${a.what} ` : ' '}<i>“{a.title}”</i></span><time dateTime={a.at}>{ago(a.at)}</time></Link>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : <p className="muted small">Aquí verás lo que vaya pasando: firmas, aprobaciones, tracks nuevos.</p>}
-                </section>
-              </div>
-
-              <div className="stack">
-                <NotesCard notes={(notesQ.data ?? []) as Note[]} today={today} ready={!notesQ.error} />
-                <section className="card glass">
-                  <Head icon="bell" title="Recordatorios" n={reminders.length || undefined} />
-                  {reminders.length ? (
-                    <ul className="reminders">
-                      {reminders.slice(0, 5).map((r) => <li key={r.key} className={r.tone}><Link href={r.href}>{r.text}</Link></li>)}
-                    </ul>
-                  ) : <p className="muted small">Todo al día. Aquí te avisamos de lanzamientos cerca con cosas pendientes, firmas que tardan y enlaces por vencer.</p>}
-                </section>
-                {drafts.length > 0 && (
-                  <section className="card glass">
-                    <Head icon="layers" title="Borradores" n={drafts.length} />
-                    <ul className="dash-list">
-                      {drafts.slice(0, 5).map((x) => (
-                        <li key={x.a.id}><Link href={`/splits/${x.w!.id}`}><span className={`dl-dot ${x.s.tone}`} /><span className="dl-main"><b>{x.w!.title}</b></span><span className={`pill ${x.s.tone}`}>{x.s.label.replace(/^v\d+ · /, '')}</span></Link></li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </div>
-            </div>
-          </>
-        )}
-      </main>
-    </>
+      <HomeView
+        dateLine={longDate()} greeting={greeting(name)} summaryLine={summaryLine} hasSpaces={memberships.length > 0}
+        stats={stats} next={nextView} todo={todo} acts={acts.map((a) => ({ ...a, ago: ago(a.at) }))}
+        reminders={reminders} drafts={drafts.map((x) => ({ key: x.a.id, href: `/splits/${x.w!.id}`, title: x.w!.title, tone: x.s.tone, pill: x.s.label.replace(/^v\d+ · /, '') }))}
+        notes={(notesQ.data ?? []) as Note[]} notesReady={!notesQ.error} today={today}
+      />
+    </GlassPage>
   );
 }
