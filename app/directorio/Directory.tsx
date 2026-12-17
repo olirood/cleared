@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { KINDS, NATIONALITIES, PHONE_COUNTRIES, PROS, canWriteRole, kindLabel, missing, normName, cleanIpi, joinPhone, splitPhone, type Membership, type Person, type Workspace } from '@/lib/people';
 import { repFor, repLabel, type Rep } from '@/lib/reps';
 import { deletePerson, savePerson, type PersonInput } from './actions';
+// Prueba de Liquid Glass: tarjeta con los datos autorales arriba del perfil
+import ComposerCard from '../components/ComposerCard';
 
 type Props = { people: Person[]; workspaces: Workspace[]; memberships: Membership[]; reps: Rep[]; startOpen?: string | null };
 
@@ -207,6 +209,7 @@ export function ProfilePanel({ person, people, workspaces, memberships, onClose,
             <h2 id="pf-title">{!canEdit ? 'Perfil' : person ? 'Editar perfil' : 'Nuevo perfil'}</h2>
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">×</button>
           </header>
+          {person && <ComposerCard person={person} />}
           {!canEdit && (
             <div className="banner info" style={{ marginBottom: 16 }}>
               <span>Este perfil lo administra <b>{admin}</b>. Puedes usarlo en tus splits y label copies, pero solo ellos lo editan.</span>

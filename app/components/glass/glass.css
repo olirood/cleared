@@ -11,6 +11,7 @@
 @source '../../firmar';
 @source '../../login';
 @source '../HomeView.tsx';
+@source '../ComposerCard.tsx';
 
 /* `dark:` sigue al tema de Cleared: el elegido en Cuenta (data-theme) o, sin elegir, el del sistema */
 @custom-variant dark {
@@ -109,3 +110,31 @@
 .lg-rb-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 10, 14, .45), rgba(10, 10, 14, .12)); }
 .lg-rb-card { margin: 14px; color: #fff; }
 @media (max-width: 700px) { .lg-rb-card { margin: 10px; } }
+
+/* Tarjeta de compositor (directorio) */
+.lg-ccard { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; padding: 12px; margin-bottom: 18px; color: #fff; background: var(--cc-c); box-shadow: 0 18px 44px -18px rgba(0, 0, 0, .45); }
+.lg-cc-art { position: absolute; inset: 0; z-index: -1; overflow: hidden;
+  background:
+    radial-gradient(75% 95% at 6% 0%, var(--cc-a) 0%, transparent 72%),
+    radial-gradient(65% 85% at 100% 100%, var(--cc-b) 0%, transparent 74%),
+    var(--cc-c); }
+.lg-cc-ini { position: absolute; right: -10px; bottom: -58px; font-size: 220px; font-weight: 800; letter-spacing: -.06em; line-height: 1; color: rgba(255, 255, 255, .26); white-space: nowrap; }
+.lg-cc-glass { padding: 18px 20px 16px; color: #fff; --glass-tint: rgba(12, 12, 18, .9); }
+/* sin WebGL (o mientras arranca): vidrio oscuro de CSS, para que el texto blanco siempre se lea */
+.lg-ccard .lg-cc-glass:not([data-glass-tone]) { background: rgba(12, 12, 18, .34); border-color: rgba(255, 255, 255, .22); }
+.lg-cc-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lg-cc-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .72); }
+.lg-cc-chip { font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .28); }
+.lg-cc-name { margin: 10px 0 0; font-size: 1.7rem; line-height: 1.1; letter-spacing: -.025em; color: #fff; overflow-wrap: anywhere; }
+.lg-cc-legal { margin: 3px 0 0; font-size: .9rem; color: rgba(255, 255, 255, .8); }
+.lg-cc-kinds { margin: 6px 0 0; font-size: .78rem; font-weight: 600; color: rgba(255, 255, 255, .7); }
+.lg-cc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 16px 0 0; }
+.lg-cc-grid dt { font-size: .68rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .62); }
+.lg-cc-grid dd { margin: 2px 0 0; font-size: .92rem; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.lg-cc-grid dd.mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: .86rem; letter-spacing: .01em; }
+.lg-cc-grid dd.lack { color: #ffd29a; font-weight: 600; }
+.lg-cc-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .16); }
+.lg-cc-ok, .lg-cc-warn { display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; font-weight: 650; }
+.lg-cc-ok { color: #b6f0cc; }
+.lg-cc-warn { color: #ffd29a; }
+@media (max-width: 480px) { .lg-cc-name { font-size: 1.45rem; } .lg-cc-ini { font-size: 180px; bottom: -46px; } }

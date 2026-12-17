@@ -7,7 +7,7 @@ import './glass.css';
 
 let tile: string | null = null;
 /** Un mosaico de ruido de 160×160, hecho una sola vez en el navegador. */
-function grainTile() {
+export function grainTile() {
   if (tile) return tile;
   const c = document.createElement('canvas');
   c.width = c.height = 160;
